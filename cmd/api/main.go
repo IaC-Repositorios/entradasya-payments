@@ -14,7 +14,27 @@ import (
 	"time"
 )
 
+func runHealthcheck(defaultPort string) int {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = defaultPort
+	}
+	client := &http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/health")
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK {
+		return 0
+	}
+	return 1
+}
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--healthcheck" {
+		os.Exit(runHealthcheck("4004"))
+	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	config, err := payments.ConfigFromEnv()
 	if err != nil {
